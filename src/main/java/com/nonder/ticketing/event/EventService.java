@@ -45,6 +45,10 @@ public class EventService {
         return toResponse(event);
     }
 
+    public EventResponse get(Long id) {
+        return toResponse(findEvent(id));
+    }
+
     public List<EventResponse> list(Long ownerId) {
         List<EventEntity> events = ownerId == null
                 ? eventRepository.findAll()
