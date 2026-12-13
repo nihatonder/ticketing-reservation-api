@@ -1,0 +1,4 @@
+package com.nonder.ticketing.auth.dto;
+
+public record TokenResponse(String accessToken, String refreshToken) {
+}
