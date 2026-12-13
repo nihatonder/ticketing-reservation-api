@@ -6,6 +6,7 @@ import com.nonder.ticketing.exception.ConflictException;
 import com.nonder.ticketing.exception.NotFoundException;
 import com.nonder.ticketing.reservation.dto.ReservationRequest;
 import com.nonder.ticketing.reservation.dto.ReservationResponse;
+import com.nonder.ticketing.user.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,32 +19,34 @@ public class ReservationService {
     private final EventService eventService;
 
     @Transactional
-    public ReservationResponse reserve(Long eventId, ReservationRequest request) {
+    public ReservationResponse reserve(Long eventId, ReservationRequest request, CurrentUser user) {
         EventResponse event = eventService.get(eventId);
         if (!event.published()) {
             throw new ConflictException("Event is not published: " + eventId);
         }
-        ReservationEntity reservation = new ReservationEntity(eventId, request.seats());
+        ReservationEntity reservation = new ReservationEntity(eventId, user.id(), request.seats());
         return toResponse(reservationRepository.save(reservation));
     }
 
     @Transactional
-    public ReservationResponse confirm(Long id) {
-        ReservationEntity reservation = findReservation(id);
+    public ReservationResponse confirm(Long id, CurrentUser user) {
+        ReservationEntity reservation = findReservation(id, user);
         reservation.confirm();
         return toResponse(reservation);
     }
 
     @Transactional
-    public ReservationResponse cancel(Long id) {
-        ReservationEntity reservation = findReservation(id);
+    public ReservationResponse cancel(Long id, CurrentUser user) {
+        ReservationEntity reservation = findReservation(id, user);
         reservation.cancel();
         return toResponse(reservation);
     }
 
-    private ReservationEntity findReservation(Long id) {
-        return reservationRepository.findById(id)
+    private ReservationEntity findReservation(Long id, CurrentUser user) {
+        ReservationEntity reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Reservation not found: " + id));
+        user.requireOwnerOrAdmin(reservation.getUserId());
+        return reservation;
     }
 
     private ReservationResponse toResponse(ReservationEntity reservation) {

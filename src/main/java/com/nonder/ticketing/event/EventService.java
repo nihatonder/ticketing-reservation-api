@@ -4,6 +4,7 @@ import com.nonder.ticketing.event.dto.EventRequest;
 import com.nonder.ticketing.event.dto.EventResponse;
 import com.nonder.ticketing.exception.BadRequestException;
 import com.nonder.ticketing.exception.NotFoundException;
+import com.nonder.ticketing.user.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,25 +23,27 @@ public class EventService {
     private final EventRepository eventRepository;
 
     @Transactional
-    public EventResponse create(EventRequest request) {
+    public EventResponse create(EventRequest request, CurrentUser user) {
         validateDates(request);
-        EventEntity event = new EventEntity(request.title(), request.venue(),
+        EventEntity event = new EventEntity(user.id(), request.title(), request.venue(),
                 request.startsAt(), request.endsAt(), request.capacity());
         return toResponse(eventRepository.save(event));
     }
 
     @Transactional
-    public EventResponse update(Long id, EventRequest request) {
+    public EventResponse update(Long id, EventRequest request, CurrentUser user) {
         validateDates(request);
         EventEntity event = findEvent(id);
+        user.requireOwnerOrAdmin(event.getOwnerId());
         event.update(request.title(), request.venue(),
                 request.startsAt(), request.endsAt(), request.capacity());
         return toResponse(event);
     }
 
     @Transactional
-    public EventResponse publish(Long id) {
+    public EventResponse publish(Long id, CurrentUser user) {
         EventEntity event = findEvent(id);
+        user.requireOwnerOrAdmin(event.getOwnerId());
         event.publish();
         return toResponse(event);
     }
@@ -49,20 +52,21 @@ public class EventService {
         return toResponse(findEvent(id));
     }
 
-    public List<EventResponse> list(Long ownerId) {
-        List<EventEntity> events = ownerId == null
+    public List<EventResponse> list(Long ownerId, CurrentUser user) {
+        if (ownerId != null) {
+            user.requireOwnerOrAdmin(ownerId);
+            return toResponses(eventRepository.findByOwnerId(ownerId));
+        }
+        return toResponses(user.isAdmin()
                 ? eventRepository.findAll()
-                : eventRepository.findByOwnerId(ownerId);
-        return events.stream().map(this::toResponse).toList();
+                : eventRepository.findByOwnerId(user.id()));
     }
 
     public List<EventResponse> findPublic(Instant from, Instant to, String query) {
         Instant start = from == null ? Instant.EPOCH : from;
         Instant end = to == null ? MAX_DATE : to;
         String pattern = "%" + (query == null ? "" : query.toLowerCase(Locale.ROOT)) + "%";
-        return eventRepository.findPublished(start, end, pattern).stream()
-                .map(this::toResponse)
-                .toList();
+        return toResponses(eventRepository.findPublished(start, end, pattern));
     }
 
     private EventEntity findEvent(Long id) {
@@ -74,6 +78,10 @@ public class EventService {
         if (!request.endsAt().isAfter(request.startsAt())) {
             throw new BadRequestException("endsAt must be after startsAt");
         }
+    }
+
+    private List<EventResponse> toResponses(List<EventEntity> events) {
+        return events.stream().map(this::toResponse).toList();
     }
 
     private EventResponse toResponse(EventEntity event) {

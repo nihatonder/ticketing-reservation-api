@@ -1,0 +1,4 @@
+app:
+  jwt:
+    # For local development only. This value is public, so never use it anywhere else.
+    secret: local-development-secret-change-me

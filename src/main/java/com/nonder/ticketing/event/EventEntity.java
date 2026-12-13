@@ -30,7 +30,8 @@ class EventEntity {
     private boolean published;
     private long version;
 
-    EventEntity(String title, String venue, Instant startsAt, Instant endsAt, int capacity) {
+    EventEntity(Long ownerId, String title, String venue, Instant startsAt, Instant endsAt, int capacity) {
+        this.ownerId = ownerId;
         update(title, venue, startsAt, endsAt, capacity);
     }
 

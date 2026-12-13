@@ -33,8 +33,9 @@ class ReservationEntity {
     private int seats;
     private Instant createdAt;
 
-    ReservationEntity(Long eventId, int seats) {
+    ReservationEntity(Long eventId, Long userId, int seats) {
         this.eventId = eventId;
+        this.userId = userId;
         this.seats = seats;
         this.status = ReservationStatus.PENDING;
         this.createdAt = Instant.now();

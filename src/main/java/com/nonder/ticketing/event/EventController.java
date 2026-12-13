@@ -2,8 +2,11 @@ package com.nonder.ticketing.event;
 
 import com.nonder.ticketing.event.dto.EventRequest;
 import com.nonder.ticketing.event.dto.EventResponse;
+import com.nonder.ticketing.user.CurrentUser;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -11,33 +14,34 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/events")
+@RequiredArgsConstructor
 public class EventController {
 
     private final EventService eventService;
 
-    public EventController(EventService eventService) {
-        this.eventService = eventService;
-    }
-
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EventResponse create(@Valid @RequestBody EventRequest request) {
-        return eventService.create(request);
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    public EventResponse create(@Valid @RequestBody EventRequest request, CurrentUser user) {
+        return eventService.create(request, user);
     }
 
     @PutMapping("/{id}")
-    public EventResponse update(@PathVariable Long id, @Valid @RequestBody EventRequest request) {
-        return eventService.update(id, request);
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    public EventResponse update(@PathVariable Long id, @Valid @RequestBody EventRequest request, CurrentUser user) {
+        return eventService.update(id, request, user);
     }
 
     @PostMapping("/{id}/publish")
-    public EventResponse publish(@PathVariable Long id) {
-        return eventService.publish(id);
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    public EventResponse publish(@PathVariable Long id, CurrentUser user) {
+        return eventService.publish(id, user);
     }
 
     @GetMapping
-    public List<EventResponse> list(@RequestParam(required = false) Long ownerId) {
-        return eventService.list(ownerId);
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    public List<EventResponse> list(@RequestParam(required = false) Long ownerId, CurrentUser user) {
+        return eventService.list(ownerId, user);
     }
 
     @GetMapping("/public")
