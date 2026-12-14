@@ -5,6 +5,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,6 +29,8 @@ class EventEntity {
     private Instant endsAt;
     private int capacity;
     private boolean published;
+
+    @Version
     private long version;
 
     EventEntity(Long ownerId, String title, String venue, Instant startsAt, Instant endsAt, int capacity) {

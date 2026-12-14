@@ -3,10 +3,12 @@ package com.nonder.ticketing.event;
 import com.nonder.ticketing.event.dto.EventRequest;
 import com.nonder.ticketing.event.dto.EventResponse;
 import com.nonder.ticketing.exception.BadRequestException;
+import com.nonder.ticketing.exception.ConflictException;
 import com.nonder.ticketing.exception.NotFoundException;
 import com.nonder.ticketing.user.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -21,6 +23,7 @@ public class EventService {
     private static final Instant MAX_DATE = Instant.parse("9999-12-31T00:00:00Z");
 
     private final EventRepository eventRepository;
+    private final ReservedSeats reservedSeats;
 
     @Transactional
     public EventResponse create(EventRequest request, CurrentUser user) {
@@ -33,8 +36,11 @@ public class EventService {
     @Transactional
     public EventResponse update(Long id, EventRequest request, CurrentUser user) {
         validateDates(request);
-        EventEntity event = findEvent(id);
+        EventEntity event = lockEvent(id);
         user.requireOwnerOrAdmin(event.getOwnerId());
+        if (request.capacity() < reservedSeats.countReservedSeats(id)) {
+            throw new ConflictException("Capacity cannot be lower than the reserved seats");
+        }
         event.update(request.title(), request.venue(),
                 request.startsAt(), request.endsAt(), request.capacity());
         return toResponse(event);
@@ -48,8 +54,10 @@ public class EventService {
         return toResponse(event);
     }
 
-    public EventResponse get(Long id) {
-        return toResponse(findEvent(id));
+    // Prevents other transactions to reserve a seat by locking the event
+    @Transactional(propagation = Propagation.MANDATORY)
+    public EventResponse getForUpdate(Long id) {
+        return toResponse(lockEvent(id));
     }
 
     public List<EventResponse> list(Long ownerId, CurrentUser user) {
@@ -71,6 +79,11 @@ public class EventService {
 
     private EventEntity findEvent(Long id) {
         return eventRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Event not found: " + id));
+    }
+
+    private EventEntity lockEvent(Long id) {
+        return eventRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Event not found: " + id));
     }
 

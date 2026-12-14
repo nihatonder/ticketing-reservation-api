@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -33,7 +34,7 @@ class TokenService {
 
     Long readUserId(String refreshToken) {
         try {
-            return Long.valueOf(refreshTokenDecoder.decode(refreshToken).getSubject());
+            return Long.valueOf(Objects.requireNonNull(refreshTokenDecoder.decode(refreshToken).getSubject()));
         } catch (JwtException e) {
             throw new UnauthorizedException("Invalid or expired refresh token");
         }

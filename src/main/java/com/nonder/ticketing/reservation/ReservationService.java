@@ -20,9 +20,13 @@ public class ReservationService {
 
     @Transactional
     public ReservationResponse reserve(Long eventId, ReservationRequest request, CurrentUser user) {
-        EventResponse event = eventService.get(eventId);
+        EventResponse event = eventService.getForUpdate(eventId);
         if (!event.published()) {
             throw new ConflictException("Event is not published: " + eventId);
+        }
+        long reservedSeats = reservationRepository.countReservedSeats(eventId);
+        if (reservedSeats + request.seats() > event.capacity()) {
+            throw new ConflictException("Not enough seats available");
         }
         ReservationEntity reservation = new ReservationEntity(eventId, user.id(), request.seats());
         return toResponse(reservationRepository.save(reservation));
@@ -43,7 +47,7 @@ public class ReservationService {
     }
 
     private ReservationEntity findReservation(Long id, CurrentUser user) {
-        ReservationEntity reservation = reservationRepository.findById(id)
+        ReservationEntity reservation = reservationRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Reservation not found: " + id));
         user.requireOwnerOrAdmin(reservation.getUserId());
         return reservation;
