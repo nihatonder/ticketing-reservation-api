@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -57,6 +58,7 @@ class OversellingTest {
 
     @AfterEach
     void deleteTestData() {
+        jdbcTemplate.update("DELETE FROM idempotency_key");
         jdbcTemplate.update("DELETE FROM reservation");
         jdbcTemplate.update("DELETE FROM event");
     }
@@ -71,7 +73,7 @@ class OversellingTest {
 
     @RepeatedTest(10)
     void cancelledReservationIsNeverConfirmedInParallel() throws Exception {
-        Long id = reservationService.reserve(eventId, new ReservationRequest(1), CUSTOMER).id();
+        Long id = reservationService.reserve(eventId, new ReservationRequest(1), UUID.randomUUID(), CUSTOMER).id();
 
         runInParallel(List.of(
                 () -> succeeds(() -> reservationService.confirm(id, CUSTOMER)),
@@ -83,7 +85,8 @@ class OversellingTest {
 
     @Test
     void cancellingFreesTheSeats() {
-        Long id = reservationService.reserve(eventId, new ReservationRequest(CAPACITY), CUSTOMER).id();
+        Long id = reservationService.reserve(
+                eventId, new ReservationRequest(CAPACITY), UUID.randomUUID(), CUSTOMER).id();
         assertThat(reserve(1)).isFalse();
 
         reservationService.cancel(id, CUSTOMER);
@@ -101,7 +104,8 @@ class OversellingTest {
     }
 
     private boolean reserve(int seats) {
-        return succeeds(() -> reservationService.reserve(eventId, new ReservationRequest(seats), CUSTOMER));
+        return succeeds(() -> reservationService.reserve(
+                eventId, new ReservationRequest(seats), UUID.randomUUID(), CUSTOMER));
     }
 
     private static boolean succeeds(Runnable action) {

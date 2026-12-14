@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api")
 @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
@@ -20,9 +22,10 @@ public class ReservationController {
     @PostMapping("/events/{eventId}/reservations")
     @ResponseStatus(HttpStatus.CREATED)
     public ReservationResponse reserve(@PathVariable Long eventId,
+                                       @RequestHeader("Idempotency-Key") UUID idempotencyKey,
                                        @Valid @RequestBody ReservationRequest request,
                                        CurrentUser user) {
-        return reservationService.reserve(eventId, request, user);
+        return reservationService.reserve(eventId, request, idempotencyKey, user);
     }
 
     @PostMapping("/reservations/{id}/confirm")
