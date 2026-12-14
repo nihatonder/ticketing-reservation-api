@@ -1,5 +1,7 @@
 package com.nonder.ticketing.reservation;
 
+import com.nonder.ticketing.audit.AuditAction;
+import com.nonder.ticketing.audit.AuditService;
 import com.nonder.ticketing.event.EventService;
 import com.nonder.ticketing.event.dto.EventResponse;
 import com.nonder.ticketing.exception.ConflictException;
@@ -25,6 +27,7 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final EventService eventService;
     private final IdempotencyKeyRepository idempotencyKeyRepository;
+    private final AuditService auditService;
     private final JsonMapper jsonMapper;
 
     @Transactional
@@ -52,6 +55,7 @@ public class ReservationService {
         ReservationResponse response = toResponse(reservationRepository.save(reservation));
         idempotencyKeyRepository.save(new IdempotencyKeyEntity(
                 user.id(), idempotencyKey, endpoint, hash(request), hash(response), response.id()));
+        auditService.record(user.id(), AuditAction.RESERVATION_CREATED, response.id());
         return response;
     }
 
@@ -59,6 +63,7 @@ public class ReservationService {
     public ReservationResponse confirm(Long id, CurrentUser user) {
         ReservationEntity reservation = findReservation(id, user);
         reservation.confirm();
+        auditService.record(user.id(), AuditAction.RESERVATION_CONFIRMED, id);
         return toResponse(reservation);
     }
 
@@ -66,6 +71,7 @@ public class ReservationService {
     public ReservationResponse cancel(Long id, CurrentUser user) {
         ReservationEntity reservation = findReservation(id, user);
         reservation.cancel();
+        auditService.record(user.id(), AuditAction.RESERVATION_CANCELLED, id);
         return toResponse(reservation);
     }
 

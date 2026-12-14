@@ -1,5 +1,7 @@
 package com.nonder.ticketing.user;
 
+import com.nonder.ticketing.audit.AuditAction;
+import com.nonder.ticketing.audit.AuditService;
 import com.nonder.ticketing.exception.BadRequestException;
 import com.nonder.ticketing.exception.ConflictException;
 import com.nonder.ticketing.exception.NotFoundException;
@@ -23,6 +25,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     @Transactional
     public UserResponse register(String email, String password) {
@@ -31,10 +34,12 @@ public class UserService {
         }
         UserEntity user = new UserEntity(normalize(email), passwordEncoder.encode(password), Role.CUSTOMER);
         try {
-            return toResponse(userRepository.saveAndFlush(user));
+            userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("Email is already registered");
         }
+        auditService.record(user.getId(), AuditAction.USER_REGISTERED, user.getId());
+        return toResponse(user);
     }
 
     @Transactional
@@ -43,6 +48,7 @@ public class UserService {
                 .filter(found -> passwordEncoder.matches(password, found.getPasswordHash()))
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
         user.recordLogin();
+        auditService.record(user.getId(), AuditAction.USER_LOGGED_IN, user.getId());
         return toResponse(user);
     }
 

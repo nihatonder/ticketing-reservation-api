@@ -1,5 +1,7 @@
 package com.nonder.ticketing.event;
 
+import com.nonder.ticketing.audit.AuditAction;
+import com.nonder.ticketing.audit.AuditService;
 import com.nonder.ticketing.event.dto.EventRequest;
 import com.nonder.ticketing.event.dto.EventResponse;
 import com.nonder.ticketing.exception.BadRequestException;
@@ -24,13 +26,16 @@ public class EventService {
 
     private final EventRepository eventRepository;
     private final ReservedSeats reservedSeats;
+    private final AuditService auditService;
 
     @Transactional
     public EventResponse create(EventRequest request, CurrentUser user) {
         validateDates(request);
         EventEntity event = new EventEntity(user.id(), request.title(), request.venue(),
                 request.startsAt(), request.endsAt(), request.capacity());
-        return toResponse(eventRepository.save(event));
+        eventRepository.save(event);
+        auditService.record(user.id(), AuditAction.EVENT_CREATED, event.getId());
+        return toResponse(event);
     }
 
     @Transactional
@@ -43,6 +48,7 @@ public class EventService {
         }
         event.update(request.title(), request.venue(),
                 request.startsAt(), request.endsAt(), request.capacity());
+        auditService.record(user.id(), AuditAction.EVENT_UPDATED, id);
         return toResponse(event);
     }
 
@@ -51,6 +57,7 @@ public class EventService {
         EventEntity event = findEvent(id);
         user.requireOwnerOrAdmin(event.getOwnerId());
         event.publish();
+        auditService.record(user.id(), AuditAction.EVENT_PUBLISHED, id);
         return toResponse(event);
     }
 
