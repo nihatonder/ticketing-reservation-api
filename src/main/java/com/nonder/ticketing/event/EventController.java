@@ -3,6 +3,7 @@ package com.nonder.ticketing.event;
 import com.nonder.ticketing.event.dto.EventRequest;
 import com.nonder.ticketing.event.dto.EventResponse;
 import com.nonder.ticketing.user.CurrentUser;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -45,6 +46,7 @@ public class EventController {
     }
 
     @GetMapping("/public")
+    @SecurityRequirements
     public List<EventResponse> findPublic(@RequestParam(required = false) Instant from,
                                           @RequestParam(required = false) Instant to,
                                           @RequestParam(required = false) String q) {

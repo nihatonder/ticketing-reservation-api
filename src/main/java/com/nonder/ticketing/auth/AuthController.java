@@ -5,6 +5,7 @@ import com.nonder.ticketing.auth.dto.RefreshRequest;
 import com.nonder.ticketing.auth.dto.RegisterRequest;
 import com.nonder.ticketing.auth.dto.TokenResponse;
 import com.nonder.ticketing.user.UserResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
+@SecurityRequirements
 @RequiredArgsConstructor
 public class AuthController {
 

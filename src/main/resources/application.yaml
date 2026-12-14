@@ -10,6 +10,12 @@ spring:
       ddl-auto: validate
     open-in-view: false
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics
+
 app:
   jwt:
     # secret has no default value on purpose so if it is not set, the system will not run
