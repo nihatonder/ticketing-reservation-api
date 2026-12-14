@@ -18,7 +18,7 @@ public class CurrentUser {
         this.roles = roles;
     }
 
-    static CurrentUser from(Jwt jwt) {
+    public static CurrentUser from(Jwt jwt) {
         Set<Role> roles = jwt.getClaimAsStringList(JwtConfig.ROLES_CLAIM).stream()
                 .map(Role::valueOf)
                 .collect(Collectors.toUnmodifiableSet());

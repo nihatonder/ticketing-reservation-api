@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Configuration
 @EnableConfigurationProperties(JwtProperties.class)
@@ -45,7 +46,7 @@ public class JwtConfig {
     private JwtDecoder decoderFor(TokenType type) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
-                new JwtClaimValidator<String>(TYPE_CLAIM, type.name()::equals)));
+                List.of(new JwtClaimValidator<String>(TYPE_CLAIM, type.name()::equals))));
         return decoder;
     }
 }
