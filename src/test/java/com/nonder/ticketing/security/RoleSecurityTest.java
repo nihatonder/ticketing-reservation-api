@@ -6,6 +6,7 @@ import com.nonder.ticketing.auth.dto.LoginRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -21,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -67,17 +70,43 @@ class RoleSecurityTest {
             "POST, /api/reservations/1/confirm",
             "POST, /api/reservations/1/cancel"
     })
-    void requestsWithoutATokenAreRejected(String method, String path) throws Exception {
+    void testRequestsWithoutATokenAreRejected(String method, String path) throws Exception {
         mockMvc.perform(request(HttpMethod.valueOf(method), path)).andExpect(status().isUnauthorized());
     }
 
     @Test
-    void publicEventsDoNotNeedAToken() throws Exception {
+    void testMissingTokenReturnsAProblemDetail() throws Exception {
+        mockMvc.perform(request(HttpMethod.GET, "/api/events"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().exists(HttpHeaders.WWW_AUTHENTICATE))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("A valid access token is required"));
+    }
+
+    @Test
+    void testInvalidTokenReturnsAProblemDetail() throws Exception {
+        mockMvc.perform(request(HttpMethod.GET, "/api/events").header(HttpHeaders.AUTHORIZATION, "Bearer invalid"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("A valid access token is required"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/events", "/actuator/metrics"})
+    void testWrongRoleReturnsAProblemDetail(String path) throws Exception {
+        send(CUSTOMER, HttpMethod.GET, path)
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("You do not have the required role"));
+    }
+
+    @Test
+    void testPublicEventsDoNotNeedAToken() throws Exception {
         mockMvc.perform(request(HttpMethod.GET, "/api/events/public")).andExpect(status().isOk());
     }
 
     @Test
-    void refreshTokenCannotBeUsedToCallTheApi() throws Exception {
+    void testRefreshTokenCannotBeUsedToCallTheApi() throws Exception {
         String refreshToken = authService.login(new LoginRequest(ADMIN, PASSWORD)).refreshToken();
 
         mockMvc.perform(request(HttpMethod.GET, "/api/events")
@@ -86,7 +115,7 @@ class RoleSecurityTest {
     }
 
     @Test
-    void customerCannotManageEvents() throws Exception {
+    void testCustomerCannotManageEvents() throws Exception {
         int eventId = createEvent(ORGANIZER);
 
         send(CUSTOMER, HttpMethod.POST, "/api/events", EVENT).andExpect(status().isForbidden());
@@ -96,7 +125,7 @@ class RoleSecurityTest {
     }
 
     @Test
-    void organizerCannotUseReservations() throws Exception {
+    void testOrganizerCannotUseReservations() throws Exception {
         int eventId = createPublishedEvent(ORGANIZER);
         int reservationId = reserve(CUSTOMER, eventId);
 
@@ -109,7 +138,7 @@ class RoleSecurityTest {
     }
 
     @Test
-    void organizerCanManageOnlyOwnEvents() throws Exception {
+    void testOrganizerCanManageOnlyOwnEvents() throws Exception {
         int ownEvent = createEvent(ORGANIZER);
         int adminEvent = createEvent(ADMIN);
 
@@ -121,7 +150,7 @@ class RoleSecurityTest {
     }
 
     @Test
-    void organizerCanListOnlyOwnEvents() throws Exception {
+    void testOrganizerCanListOnlyOwnEvents() throws Exception {
         int ownEvent = createEvent(ORGANIZER);
         createEvent(ADMIN);
 
@@ -133,7 +162,7 @@ class RoleSecurityTest {
     }
 
     @Test
-    void customerCanUseOnlyOwnReservations() throws Exception {
+    void testCustomerCanUseOnlyOwnReservations() throws Exception {
         int eventId = createPublishedEvent(ORGANIZER);
         int ownReservation = reserve(CUSTOMER, eventId);
         int adminReservation = reserve(ADMIN, eventId);
@@ -148,7 +177,7 @@ class RoleSecurityTest {
     }
 
     @Test
-    void adminCanUseEverything() throws Exception {
+    void testAdminCanUseEverything() throws Exception {
         int eventId = createEvent(ORGANIZER);
 
         send(ADMIN, HttpMethod.PUT, "/api/events/" + eventId, EVENT).andExpect(status().isOk());

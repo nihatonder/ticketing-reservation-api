@@ -64,7 +64,7 @@ class OversellingTest {
     }
 
     @Test
-    void fiftyParallelRequestsCannotOversell() throws Exception {
+    void testFiftyParallelRequestsCannotOversell() throws Exception {
         List<Boolean> results = runInParallel(Collections.nCopies(50, () -> reserve(1)));
 
         assertThat(results).filteredOn(succeeded -> succeeded).hasSize(CAPACITY);
@@ -72,7 +72,7 @@ class OversellingTest {
     }
 
     @RepeatedTest(10)
-    void cancelledReservationIsNeverConfirmedInParallel() throws Exception {
+    void testCancelledReservationIsNeverConfirmedInParallel() throws Exception {
         Long id = reservationService.reserve(eventId, new ReservationRequest(1), UUID.randomUUID(), CUSTOMER).id();
 
         runInParallel(List.of(
@@ -84,7 +84,7 @@ class OversellingTest {
     }
 
     @Test
-    void cancellingFreesTheSeats() {
+    void testCancellingFreesTheSeats() {
         Long id = reservationService.reserve(
                 eventId, new ReservationRequest(CAPACITY), UUID.randomUUID(), CUSTOMER).id();
         assertThat(reserve(1)).isFalse();
@@ -95,7 +95,7 @@ class OversellingTest {
     }
 
     @Test
-    void capacityCannotDropBelowReservedSeats() {
+    void testCapacityCannotDropBelowReservedSeats() {
         reserve(8);
 
         assertThatThrownBy(() -> eventService.update(eventId, eventWithCapacity(7), ORGANIZER))

@@ -42,7 +42,7 @@ class EventServiceTest {
     private EventService eventService;
 
     @Test
-    void eventMustEndAfterItStarts() {
+    void testEventMustEndAfterItStarts() {
         EventRequest endsBeforeStart = new EventRequest("Jazz Night", "Istanbul", ENDS_AT, STARTS_AT, 10);
         EventRequest endsAtStart = new EventRequest("Jazz Night", "Istanbul", STARTS_AT, STARTS_AT, 10);
 
@@ -52,7 +52,7 @@ class EventServiceTest {
     }
 
     @Test
-    void capacityCannotBeLowerThanTheReservedSeats() {
+    void testCapacityCannotBeLowerThanTheReservedSeats() {
         EventEntity event = existingEvent();
         when(reservedSeats.countReservedSeats(EVENT_ID)).thenReturn(8L);
 
@@ -65,7 +65,7 @@ class EventServiceTest {
     }
 
     @Test
-    void otherOrganizerCannotUpdateTheEvent() {
+    void testOtherOrganizerCannotUpdateTheEvent() {
         EventEntity event = existingEvent();
 
         assertThatThrownBy(() -> eventService.update(EVENT_ID, requestWithCapacity(20), OTHER_ORGANIZER))
@@ -74,7 +74,7 @@ class EventServiceTest {
     }
 
     @Test
-    void unknownEventIsNotFound() {
+    void testUnknownEventIsNotFound() {
         when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> eventService.publish(EVENT_ID, OWNER)).isInstanceOf(NotFoundException.class);

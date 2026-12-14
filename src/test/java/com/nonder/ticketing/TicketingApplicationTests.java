@@ -9,7 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 class TicketingApplicationTests {
 
 	@Test
-	void contextLoads() {
+	void testContextLoads() {
 	}
 
 }

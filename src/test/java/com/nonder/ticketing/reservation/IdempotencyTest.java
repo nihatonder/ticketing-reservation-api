@@ -68,7 +68,7 @@ class IdempotencyTest {
     }
 
     @Test
-    void sameKeyReturnsTheSameReservation() {
+    void testSameKeyReturnsTheSameReservation() {
         ReservationResponse first = reserve(2, key, CUSTOMER);
         ReservationResponse second = reserve(2, key, CUSTOMER);
 
@@ -77,7 +77,7 @@ class IdempotencyTest {
     }
 
     @Test
-    void parallelRequestsWithTheSameKeyCreateOneReservation() throws Exception {
+    void testParallelRequestsWithTheSameKeyCreateOneReservation() throws Exception {
         CountDownLatch start = new CountDownLatch(1);
         Set<Long> ids = new HashSet<>();
         try (ExecutorService executor = Executors.newFixedThreadPool(20)) {
@@ -99,28 +99,28 @@ class IdempotencyTest {
     }
 
     @Test
-    void sameKeyWorksWhenTheEventIsFull() {
+    void testSameKeyWorksWhenTheEventIsFull() {
         Long id = reserve(CAPACITY, key, CUSTOMER).id();
 
         assertThat(reserve(CAPACITY, key, CUSTOMER).id()).isEqualTo(id);
     }
 
     @Test
-    void sameKeyWithDifferentSeatsIsRejected() {
+    void testSameKeyWithDifferentSeatsIsRejected() {
         reserve(2, key, CUSTOMER);
 
         assertThatThrownBy(() -> reserve(3, key, CUSTOMER)).isInstanceOf(ConflictException.class);
     }
 
     @Test
-    void usersDoNotShareKeys() {
+    void testUsersDoNotShareKeys() {
         Long first = reserve(2, key, CUSTOMER).id();
 
         assertThat(reserve(2, key, ADMIN).id()).isNotEqualTo(first);
     }
 
     @Test
-    void failedRequestDoesNotUseUpTheKey() {
+    void testFailedRequestDoesNotUseUpTheKey() {
         Long blocking = reserve(CAPACITY, UUID.randomUUID(), CUSTOMER).id();
         assertThatThrownBy(() -> reserve(1, key, CUSTOMER)).isInstanceOf(ConflictException.class);
 
@@ -130,7 +130,7 @@ class IdempotencyTest {
     }
 
     @Test
-    void expiredKeyCanBeUsedAgain() {
+    void testExpiredKeyCanBeUsedAgain() {
         Long first = reserve(2, key, CUSTOMER).id();
         jdbcTemplate.update("UPDATE idempotency_key SET ttl_seconds = -1");
 

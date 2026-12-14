@@ -30,7 +30,7 @@ class AuthApiTest {
     private MockMvc mockMvc;
 
     @Test
-    void userCanRegisterLoginAndRefresh() throws Exception {
+    void testUserCanRegisterLoginAndRefresh() throws Exception {
         send("/api/auth/register", NEW_USER)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value("new@ticketing.com"))
@@ -49,7 +49,7 @@ class AuthApiTest {
     }
 
     @Test
-    void invalidRequestReturns400WithTheFieldErrors() throws Exception {
+    void testInvalidRequestReturns400WithTheFieldErrors() throws Exception {
         send("/api/auth/register", """
                 {"email": "not-an-email", "password": "short"}
                 """)
@@ -59,7 +59,7 @@ class AuthApiTest {
     }
 
     @Test
-    void usedEmailReturns409() throws Exception {
+    void testUsedEmailReturns409() throws Exception {
         send("/api/auth/register", NEW_USER).andExpect(status().isCreated());
         send("/api/auth/register", NEW_USER).andExpect(status().isConflict());
     }

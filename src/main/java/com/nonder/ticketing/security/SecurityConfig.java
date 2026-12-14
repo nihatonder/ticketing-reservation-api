@@ -13,14 +13,19 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /** Security errors happen before the controllers, so they are passed on to the GlobalExceptionHandler. */
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder accessTokenDecoder) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                            JwtDecoder accessTokenDecoder,
+                                            HandlerExceptionResolver handlerExceptionResolver) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -32,9 +37,16 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/events/public").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(server -> server.jwt(jwt -> jwt
-                        .decoder(accessTokenDecoder)
-                        .jwtAuthenticationConverter(authenticationConverter())))
+                .oauth2ResourceServer(server -> server
+                        .jwt(jwt -> jwt
+                                .decoder(accessTokenDecoder)
+                                .jwtAuthenticationConverter(authenticationConverter()))
+                        .authenticationEntryPoint((request, response, exception) -> {
+                            new BearerTokenAuthenticationEntryPoint().commence(request, response, exception);
+                            handlerExceptionResolver.resolveException(request, response, null, exception);
+                        })
+                        .accessDeniedHandler((request, response, exception) ->
+                                handlerExceptionResolver.resolveException(request, response, null, exception)))
                 .build();
     }
 

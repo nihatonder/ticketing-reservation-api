@@ -62,7 +62,7 @@ class AuditLogTest {
     }
 
     @Test
-    void loginIsRecordedWithIpAndUserAgent() throws Exception {
+    void testLoginIsRecordedWithIpAndUserAgent() throws Exception {
         login("Chrome");
 
         assertThat(auditLogRepository.findAll()).singleElement().satisfies(log -> {
@@ -77,7 +77,7 @@ class AuditLogTest {
     }
 
     @Test
-    void longUserAgentIsShortened() throws Exception {
+    void testLongUserAgentIsShortened() throws Exception {
         login("x".repeat(1000));
 
         assertThat(auditLogRepository.findAll()).singleElement()
@@ -85,7 +85,7 @@ class AuditLogTest {
     }
 
     @Test
-    void eventAndReservationActionsAreRecorded() {
+    void testEventAndReservationActionsAreRecorded() {
         Long eventId = createEvent();
         eventService.update(eventId, eventRequest(), ORGANIZER);
         eventService.publish(eventId, ORGANIZER);
@@ -100,7 +100,7 @@ class AuditLogTest {
     }
 
     @Test
-    void retryWithTheSameKeyIsRecordedOnce() {
+    void testRetryWithTheSameKeyIsRecordedOnce() {
         Long eventId = createEvent();
         eventService.publish(eventId, ORGANIZER);
         UUID key = UUID.randomUUID();
@@ -112,7 +112,7 @@ class AuditLogTest {
     }
 
     @Test
-    void failedActionIsNotRecorded() {
+    void testFailedActionIsNotRecorded() {
         Long eventId = createEvent();
 
         assertThatThrownBy(() -> reserve(eventId, UUID.randomUUID())).isInstanceOf(ConflictException.class);
@@ -121,7 +121,7 @@ class AuditLogTest {
     }
 
     @Test
-    void auditLogIsRolledBackWithTheAction() {
+    void testAuditLogIsRolledBackWithTheAction() {
         transactionTemplate.executeWithoutResult(transaction -> {
             createEvent();
             transaction.setRollbackOnly();

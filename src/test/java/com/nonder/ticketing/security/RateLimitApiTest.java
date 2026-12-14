@@ -21,7 +21,7 @@ class RateLimitApiTest {
     private MockMvc mockMvc;
 
     @Test
-    void loginReturns429AfterTooManyRequests() throws Exception {
+    void testLoginReturns429AfterTooManyRequests() throws Exception {
         loginWithWrongPassword(HttpStatus.UNAUTHORIZED);
         loginWithWrongPassword(HttpStatus.UNAUTHORIZED);
         loginWithWrongPassword(HttpStatus.TOO_MANY_REQUESTS);

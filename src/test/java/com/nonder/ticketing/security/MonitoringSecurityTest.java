@@ -29,12 +29,12 @@ class MonitoringSecurityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/actuator/health", "/v3/api-docs", "/v3/api-docs.yaml", "/swagger-ui/index.html"})
-    void healthAndApiDocsArePublic(String path) throws Exception {
+    void testHealthAndApiDocsArePublic(String path) throws Exception {
         mockMvc.perform(get(path)).andExpect(status().isOk());
     }
 
     @Test
-    void onlyAdminsCanSeeMetrics() throws Exception {
+    void testOnlyAdminsCanSeeMetrics() throws Exception {
         mockMvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/actuator/metrics").header(HttpHeaders.AUTHORIZATION, login("customer@ticketing.com")))
                 .andExpect(status().isForbidden());

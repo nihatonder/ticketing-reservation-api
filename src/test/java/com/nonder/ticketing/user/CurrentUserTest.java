@@ -16,17 +16,17 @@ class CurrentUserTest {
     private final CurrentUser organizer = new CurrentUser(2L, Set.of(Role.ORGANIZER));
 
     @Test
-    void ownerHasAccess() {
+    void testOwnerHasAccess() {
         assertThatCode(() -> organizer.requireOwnerOrAdmin(organizer.id())).doesNotThrowAnyException();
     }
 
     @Test
-    void otherUserHasNoAccess() {
+    void testOtherUserHasNoAccess() {
         assertThatThrownBy(() -> organizer.requireOwnerOrAdmin(OTHER_USER_ID)).isInstanceOf(ForbiddenException.class);
     }
 
     @Test
-    void adminHasAccessToEverything() {
+    void testAdminHasAccessToEverything() {
         assertThatCode(() -> admin.requireOwnerOrAdmin(OTHER_USER_ID)).doesNotThrowAnyException();
     }
 }

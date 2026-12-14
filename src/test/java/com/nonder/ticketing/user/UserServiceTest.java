@@ -43,7 +43,7 @@ class UserServiceTest {
     }
 
     @Test
-    void registerSavesACustomerWithAHashedPassword() {
+    void testRegisterSavesACustomerWithAHashedPassword() {
         userService.register("New@Ticketing.com", PASSWORD);
 
         ArgumentCaptor<UserEntity> saved = ArgumentCaptor.forClass(UserEntity.class);
@@ -56,14 +56,14 @@ class UserServiceTest {
     }
 
     @Test
-    void registerRejectsAUsedEmail() {
+    void testRegisterRejectsAUsedEmail() {
         when(userRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
 
         assertThatThrownBy(() -> userService.register(EMAIL, PASSWORD)).isInstanceOf(ConflictException.class);
     }
 
     @Test
-    void registerRejectsAPasswordThatIsTooLongForBCrypt() {
+    void testRegisterRejectsAPasswordThatIsTooLongForBCrypt() {
         String password = "ş".repeat(37); // 37 characters, but 74 bytes
 
         assertThatThrownBy(() -> userService.register(EMAIL, password)).isInstanceOf(BadRequestException.class);
@@ -71,7 +71,7 @@ class UserServiceTest {
     }
 
     @Test
-    void loginWithTheRightPasswordSavesTheLoginTime() {
+    void testLoginWithTheRightPasswordSavesTheLoginTime() {
         UserEntity user = existingUser();
 
         userService.authenticate("New@Ticketing.com", PASSWORD);
@@ -80,7 +80,7 @@ class UserServiceTest {
     }
 
     @Test
-    void loginWithAWrongPasswordIsRejected() {
+    void testLoginWithAWrongPasswordIsRejected() {
         UserEntity user = existingUser();
 
         assertThatThrownBy(() -> userService.authenticate(EMAIL, "wrong-password"))
@@ -89,7 +89,7 @@ class UserServiceTest {
     }
 
     @Test
-    void loginWithAnUnknownEmailIsRejected() {
+    void testLoginWithAnUnknownEmailIsRejected() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.authenticate(EMAIL, PASSWORD)).isInstanceOf(UnauthorizedException.class);

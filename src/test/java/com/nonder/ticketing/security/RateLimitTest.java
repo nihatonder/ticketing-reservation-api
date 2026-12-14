@@ -14,21 +14,21 @@ class RateLimitTest {
     private final RateLimitConfig rateLimit = new RateLimitConfig(LIMIT);
 
     @Test
-    void requestsOverTheLimitAreRejected() {
+    void testRequestsOverTheLimitAreRejected() {
         useUpTheLimit("10.0.0.1");
 
         assertThat(rateLimit.isAllowed("10.0.0.1", NOW)).isFalse();
     }
 
     @Test
-    void eachIpHasItsOwnLimit() {
+    void testEachIpHasItsOwnLimit() {
         useUpTheLimit("10.0.0.1");
 
         assertThat(rateLimit.isAllowed("10.0.0.2", NOW)).isTrue();
     }
 
     @Test
-    void requestsAreAllowedAgainAfterOneMinute() {
+    void testRequestsAreAllowedAgainAfterOneMinute() {
         useUpTheLimit("10.0.0.1");
 
         assertThat(rateLimit.isAllowed("10.0.0.1", NOW.plusSeconds(59))).isFalse();

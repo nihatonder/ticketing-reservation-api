@@ -11,19 +11,19 @@ class ReservationEntityTest {
     private final ReservationEntity reservation = new ReservationEntity(1L, 3L, 2);
 
     @Test
-    void newReservationIsPending() {
+    void testNewReservationIsPending() {
         assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.PENDING);
     }
 
     @Test
-    void pendingReservationCanBeConfirmed() {
+    void testPendingReservationCanBeConfirmed() {
         reservation.confirm();
 
         assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.CONFIRMED);
     }
 
     @Test
-    void confirmedReservationCanBeCancelled() {
+    void testConfirmedReservationCanBeCancelled() {
         reservation.confirm();
         reservation.cancel();
 
@@ -31,7 +31,7 @@ class ReservationEntityTest {
     }
 
     @Test
-    void cancelledReservationCannotBeConfirmed() {
+    void testCancelledReservationCannotBeConfirmed() {
         reservation.cancel();
 
         assertThatThrownBy(reservation::confirm).isInstanceOf(ConflictException.class);
@@ -39,7 +39,7 @@ class ReservationEntityTest {
     }
 
     @Test
-    void confirmAndCancelCanBeRepeated() {
+    void testConfirmAndCancelCanBeRepeated() {
         reservation.confirm();
         reservation.confirm();
         assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.CONFIRMED);
