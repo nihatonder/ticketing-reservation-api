@@ -19,30 +19,31 @@ import java.util.List;
 public class EventController {
 
     private final EventService eventService;
+    private final CurrentUser currentUser;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
-    public EventResponse create(@Valid @RequestBody EventRequest request, CurrentUser user) {
-        return eventService.create(request, user);
+    public EventResponse create(@Valid @RequestBody EventRequest request) {
+        return eventService.create(request, currentUser);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
-    public EventResponse update(@PathVariable Long id, @Valid @RequestBody EventRequest request, CurrentUser user) {
-        return eventService.update(id, request, user);
+    public EventResponse update(@PathVariable Long id, @Valid @RequestBody EventRequest request) {
+        return eventService.update(id, request, currentUser);
     }
 
     @PostMapping("/{id}/publish")
     @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
-    public EventResponse publish(@PathVariable Long id, CurrentUser user) {
-        return eventService.publish(id, user);
+    public EventResponse publish(@PathVariable Long id) {
+        return eventService.publish(id, currentUser);
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
-    public List<EventResponse> list(@RequestParam(required = false) Long ownerId, CurrentUser user) {
-        return eventService.list(ownerId, user);
+    public List<EventResponse> list(@RequestParam(required = false) Long ownerId) {
+        return eventService.list(ownerId, currentUser);
     }
 
     @GetMapping("/public")

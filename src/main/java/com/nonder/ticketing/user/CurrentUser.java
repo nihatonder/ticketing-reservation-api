@@ -7,13 +7,26 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public record CurrentUser(Long id, Set<Role> roles) {
+/** The logged-in user. Not final, because Spring creates a proxy of this class. */
+public class CurrentUser {
+
+    private final Long id;
+    private final Set<Role> roles;
+
+    public CurrentUser(Long id, Set<Role> roles) {
+        this.id = id;
+        this.roles = roles;
+    }
 
     static CurrentUser from(Jwt jwt) {
         Set<Role> roles = jwt.getClaimAsStringList(JwtConfig.ROLES_CLAIM).stream()
                 .map(Role::valueOf)
                 .collect(Collectors.toUnmodifiableSet());
         return new CurrentUser(Long.valueOf(jwt.getSubject()), roles);
+    }
+
+    public Long id() {
+        return id;
     }
 
     public boolean isAdmin() {

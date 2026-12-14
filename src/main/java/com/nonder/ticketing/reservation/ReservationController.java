@@ -18,23 +18,23 @@ import java.util.UUID;
 public class ReservationController {
 
     private final ReservationService reservationService;
+    private final CurrentUser currentUser;
 
     @PostMapping("/events/{eventId}/reservations")
     @ResponseStatus(HttpStatus.CREATED)
     public ReservationResponse reserve(@PathVariable Long eventId,
                                        @RequestHeader("Idempotency-Key") UUID idempotencyKey,
-                                       @Valid @RequestBody ReservationRequest request,
-                                       CurrentUser user) {
-        return reservationService.reserve(eventId, request, idempotencyKey, user);
+                                       @Valid @RequestBody ReservationRequest request) {
+        return reservationService.reserve(eventId, request, idempotencyKey, currentUser);
     }
 
     @PostMapping("/reservations/{id}/confirm")
-    public ReservationResponse confirm(@PathVariable Long id, CurrentUser user) {
-        return reservationService.confirm(id, user);
+    public ReservationResponse confirm(@PathVariable Long id) {
+        return reservationService.confirm(id, currentUser);
     }
 
     @PostMapping("/reservations/{id}/cancel")
-    public ReservationResponse cancel(@PathVariable Long id, CurrentUser user) {
-        return reservationService.cancel(id, user);
+    public ReservationResponse cancel(@PathVariable Long id) {
+        return reservationService.cancel(id, currentUser);
     }
 }
