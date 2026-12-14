@@ -7,3 +7,5 @@ spring:
 app:
   jwt:
     secret: test-secret-that-is-at-least-32-characters
+  rate-limit:
+    requests-per-minute: 1000
